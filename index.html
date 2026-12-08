@@ -1,0 +1,1721 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Maré Dourada: Vida na Ilha (Águas-Vivas Fatais)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: #071926;
+      color: #f4f8fb;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* HUD SUPERIOR */
+    #hud {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      gap: 12px;
+      z-index: 10;
+    }
+
+    .panel {
+      background: rgba(10, 28, 44, 0.82);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 12px 16px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      pointer-events: auto;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(125px, 1fr));
+      gap: 8px 14px;
+      min-width: 280px;
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .bar-bg {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.2s ease;
+    }
+
+    .resources {
+      display: flex;
+      gap: 14px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .modes-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .mode-btn {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 9px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 13px;
+      transition: all 0.18s ease;
+    }
+
+    .mode-btn:hover {
+      background: rgba(255, 255, 255, 0.22);
+      transform: translateY(-1px);
+    }
+
+    .mode-btn.active {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      border-color: #fde68a;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.45);
+    }
+
+    /* PAINEL LATERAL DE AÇÕES */
+    #sidePanel {
+      position: fixed;
+      right: 14px;
+      bottom: 14px;
+      width: 330px;
+      z-index: 10;
+    }
+
+    #sidePanel h3 {
+      font-size: 15px;
+      margin-bottom: 8px;
+      color: #fcd34d;
+    }
+
+    .action-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 310px;
+      overflow-y: auto;
+    }
+
+    .action-btn {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #fff;
+      padding: 10px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 12.5px;
+      text-align: left;
+      transition: 0.15s;
+    }
+
+    .action-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+      border-color: #fbbf24;
+    }
+
+    .action-btn span.tag {
+      background: rgba(245, 158, 11, 0.25);
+      color: #fde68a;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 11px;
+      white-space: nowrap;
+      margin-left: 8px;
+    }
+
+    #controlsHint {
+      position: fixed;
+      left: 14px;
+      bottom: 14px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      max-width: 340px;
+      z-index: 10;
+    }
+
+    #toast {
+      position: fixed;
+      top: 96px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid #fbbf24;
+      color: #fef3c7;
+      padding: 8px 18px;
+      border-radius: 99px;
+      font-weight: 700;
+      font-size: 13px;
+      opacity: 0;
+      transition: opacity 0.25s;
+      pointer-events: none;
+      z-index: 30;
+    }
+
+    /* MODAL GENÉRICO DE MINIGAMES */
+    #miniModal {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 12, 22, 0.82);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 45;
+    }
+
+    .mini-card {
+      background: #0f2942;
+      border: 2px solid #fbbf24;
+      border-radius: 18px;
+      padding: 22px;
+      width: 440px;
+      max-width: 94vw;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      text-align: center;
+    }
+
+    .mini-card h2 {
+      color: #fcd34d;
+      font-size: 20px;
+      margin-bottom: 6px;
+    }
+
+    .mini-card p {
+      font-size: 13px;
+      color: #cbd5e1;
+      margin-bottom: 14px;
+    }
+
+    .mini-track {
+      position: relative;
+      width: 100%;
+      height: 32px;
+      background: #061523;
+      border-radius: 99px;
+      border: 1px solid rgba(255,255,255,0.2);
+      overflow: hidden;
+      margin: 14px 0;
+    }
+
+    .mini-zone {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: rgba(34, 197, 94, 0.45);
+      border-left: 2px solid #4ade80;
+      border-right: 2px solid #4ade80;
+    }
+
+    .mini-cursor {
+      position: absolute;
+      top: 2px;
+      bottom: 2px;
+      width: 10px;
+      background: #fbbf24;
+      border-radius: 6px;
+      box-shadow: 0 0 10px #fbbf24;
+    }
+
+    .mini-action-btn {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #fff;
+      border: none;
+      padding: 12px 22px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      margin: 6px;
+      transition: transform 0.1s;
+    }
+
+    .mini-action-btn:active {
+      transform: scale(0.95);
+    }
+
+    .mini-cancel-btn {
+      background: rgba(255, 255, 255, 0.12);
+      color: #cbd5e1;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 12px;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    .ing-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 12px 0;
+    }
+
+    .ing-btn {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .ing-btn:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    /* TELA DE GAME OVER */
+    #gameOverModal {
+      position: fixed;
+      inset: 0;
+      background: rgba(45, 6, 18, 0.88);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+    }
+
+    .gameover-card {
+      background: #1f0a14;
+      border: 2px solid #f43f5e;
+      border-radius: 20px;
+      padding: 28px;
+      width: 420px;
+      max-width: 92vw;
+      text-align: center;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75);
+    }
+
+    .gameover-card h2 {
+      color: #fda4af;
+      font-size: 26px;
+      margin-bottom: 10px;
+    }
+
+    .gameover-card p {
+      color: #fecdd3;
+      font-size: 14px;
+      line-height: 1.5;
+      margin-bottom: 18px;
+    }
+
+    .retry-btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #f43f5e, #e11d48);
+      color: #fff;
+      font-weight: 800;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    .retry-btn:hover {
+      filter: brightness(1.1);
+    }
+
+    /* MODAL CRIADOR DE PERSONAGEM */
+    #creatorModal {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 15, 26, 0.85);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+    }
+
+    .creator-card {
+      background: #0e2438;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 18px;
+      padding: 24px;
+      width: 420px;
+      max-width: 92vw;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+
+    .creator-card h2 {
+      margin-bottom: 14px;
+      color: #fcd34d;
+      font-size: 20px;
+    }
+
+    .field {
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 13px;
+    }
+
+    .field input, .field select {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #fff;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+
+    .field select option {
+      background: #0e2438;
+    }
+
+    .color-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+
+    .swatch.selected {
+      border-color: #fff;
+      transform: scale(1.12);
+    }
+
+    .start-btn {
+      width: 100%;
+      margin-top: 10px;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff;
+      font-weight: 800;
+      font-size: 15px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div class="panel">
+      <div class="stats-grid">
+        <div class="stat-item">
+          <span>⚡ Energia: <b id="txtEnergy">100%</b></span>
+          <div class="bar-bg"><div id="barEnergy" class="bar-fill" style="width:100%; background:#38bdf8;"></div></div>
+        </div>
+        <div class="stat-item">
+          <span>🥥 Saciedade: <b id="txtHunger">100%</b></span>
+          <div class="bar-bg"><div id="barHunger" class="bar-fill" style="width:100%; background:#4ade80;"></div></div>
+        </div>
+        <div class="stat-item" id="oxygenBox" style="display:none;">
+          <span>🫧 Oxigênio: <b id="txtOxygen">100%</b></span>
+          <div class="bar-bg"><div id="barOxygen" class="bar-fill" style="width:100%; background:#a78bfa;"></div></div>
+        </div>
+        <div class="stat-item">
+          <span>🌤️ Clima: <b id="txtWeather">Dia Dourado</b></span>
+        </div>
+      </div>
+      <div class="resources">
+        <span>💰 <span id="txtCoins">120</span></span>
+        <span>🦪 Pérolas: <span id="txtPearls">0</span></span>
+        <span>🐟 Peixes: <span id="txtFish">0</span></span>
+        <span>🏆 Pontos: <span id="txtScore">0</span></span>
+      </div>
+    </div>
+
+    <div class="panel modes-bar">
+      <button class="mode-btn active" data-mode="surf">🏄 Surf nas Ondas</button>
+      <button class="mode-btn" data-mode="dive">🤿 Mergulho</button>
+      <button class="mode-btn" data-mode="fish">🎣 Pesca no Píer</button>
+      <button class="mode-btn" data-mode="kiosk">🍹 Quiosque & Cabana</button>
+      <button class="mode-btn" id="btnOpenCreator">👤 Personagem</button>
+    </div>
+  </div>
+
+  <div id="toast">Bem-vindo à Ilha Maré Dourada!</div>
+  <div id="controlsHint" class="panel"></div>
+
+  <div id="sidePanel" class="panel">
+    <h3 id="sideTitle">Ações com Minigame</h3>
+    <div class="action-list" id="sideList"></div>
+  </div>
+
+  <!-- MODAL DE MINIGAME PARA CADA ATIVIDADE -->
+  <div id="miniModal">
+    <div class="mini-card">
+      <h2 id="miniTitle">Minigame</h2>
+      <p id="miniDesc">Instrução</p>
+      <div id="miniBody"></div>
+      <button class="mini-cancel-btn" id="btnCloseMini">Cancelar</button>
+    </div>
+  </div>
+
+  <!-- MODAL GAME OVER (ÁGUA-VIVA FATAL) -->
+  <div id="gameOverModal">
+    <div class="gameover-card">
+      <h2>🪼 Queimadura Fatal!</h2>
+      <p id="gameOverText">Você encostou em uma água-viva venenosa no fundo do mar.</p>
+      <button class="retry-btn" id="btnRetry">🔄 Jogar Novamente</button>
+    </div>
+  </div>
+
+  <!-- MODAL CRIADOR DE PERSONAGEM -->
+  <div id="creatorModal">
+    <div class="creator-card">
+      <h2>🌊 Personalizar Personagem</h2>
+      <div class="field">
+        <label>Nome do(a) Surfista</label>
+        <input type="text" id="inpName" value="Maya" maxlength="16" />
+      </div>
+      <div class="field">
+        <label>Estilo de Cabelo</label>
+        <select id="selHairStyle">
+          <option value="ponytail">Rabo de Cavalo Longo</option>
+          <option value="wavy">Solto Ondulado</option>
+          <option value="short">Curto Repicado</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Tom de Pele</label>
+        <div class="color-row" id="skinColors"></div>
+      </div>
+      <div class="field">
+        <label>Cor do Cabelo</label>
+        <div class="color-row" id="hairColors"></div>
+      </div>
+      <div class="field">
+        <label>Traje de Surf / Praia</label>
+        <div class="color-row" id="suitColors"></div>
+      </div>
+      <div class="field">
+        <label>Cor da Prancha</label>
+        <div class="color-row" id="boardColors"></div>
+      </div>
+      <button class="start-btn" id="btnStartGame">Entrar na Ilha</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // ESTADO DO JOGO
+    const state = {
+      mode: 'surf',
+      time: 0,
+      dayCycle: 0.18,
+      coins: 120,
+      pearls: 0,
+      fishCount: 0,
+      score: 0,
+      energy: 100,
+      hunger: 100,
+      oxygen: 100,
+      boardLevel: 1,
+      rodLevel: 1,
+      kioskLevel: 1,
+      activeMini: null,
+      isDead: false,
+      char: {
+        name: 'Maya',
+        skin: '#d99b72',
+        hair: '#231712',
+        hairStyle: 'ponytail',
+        suit: '#1e3a8a',
+        board: '#f59e0b'
+      },
+      surf: {
+        x: 240,
+        y: 300,
+        vy: 0,
+        angle: 0,
+        airborne: false,
+        spinAccum: 0,
+        combo: 1,
+        ducking: false,
+        items: [],
+        obstacles: []
+      },
+      dive: {
+        x: 160,
+        y: 130,
+        treasures: [],
+        hazards: []
+      },
+      fish: {
+        phase: 'idle',
+        timer: 0,
+        tension: 45,
+        progress: 0
+      },
+      customers: []
+    };
+
+    const keys = {};
+    window.addEventListener('keydown', (e) => {
+      keys[e.code] = true;
+      if (state.activeMini || state.isDead) return;
+      if (state.mode === 'fish' && e.code === 'Space') handleFishAction();
+    });
+    window.addEventListener('keyup', (e) => {
+      keys[e.code] = false;
+    });
+    canvas.addEventListener('mousedown', () => {
+      if (state.activeMini || state.isDead) return;
+      keys['MouseDown'] = true;
+      if (state.mode === 'fish') handleFishAction();
+    });
+    window.addEventListener('mouseup', () => {
+      keys['MouseDown'] = false;
+    });
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.opacity = '1';
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => { t.style.opacity = '0'; }, 2600);
+    }
+
+    function triggerGameOver(reason) {
+      if (state.isDead) return;
+      state.isDead = true;
+      closeMiniGame();
+      document.getElementById('gameOverText').innerHTML = `${reason}<br><br>🏆 Pontuação Final: <b>${state.score}</b> | 💰 Moedas: <b>${state.coins}</b>`;
+      document.getElementById('gameOverModal').style.display = 'flex';
+    }
+
+    document.getElementById('btnRetry').onclick = () => {
+      state.isDead = false;
+      state.energy = 100;
+      state.hunger = 100;
+      state.oxygen = 100;
+      state.coins = 120;
+      state.pearls = 0;
+      state.fishCount = 0;
+      state.score = 0;
+      state.dive.x = 160;
+      state.dive.y = 130;
+      document.getElementById('gameOverModal').style.display = 'none';
+      if (state.mode === 'dive') spawnDiveEntities();
+      showToast('Você voltou para a ilha!');
+    };
+
+    // SISTEMA DE MINIGAMES PARA TODAS AS AÇÕES
+    const miniModal = document.getElementById('miniModal');
+    const miniTitle = document.getElementById('miniTitle');
+    const miniDesc = document.getElementById('miniDesc');
+    const miniBody = document.getElementById('miniBody');
+
+    document.getElementById('btnCloseMini').onclick = closeMiniGame;
+
+    function closeMiniGame() {
+      if (state.activeMini && state.activeMini.interval) {
+        clearInterval(state.activeMini.interval);
+      }
+      state.activeMini = null;
+      miniModal.style.display = 'none';
+      miniBody.innerHTML = '';
+    }
+
+    function startTimingMiniGame({ title, desc, hitsNeeded, speed, onWin }) {
+      closeMiniGame();
+      miniTitle.textContent = title;
+      miniDesc.textContent = desc;
+      miniModal.style.display = 'flex';
+
+      let pos = 0;
+      let dir = 1;
+      let hits = 0;
+      const zoneStart = 36;
+      const zoneWidth = 28;
+
+      miniBody.innerHTML = `
+        <div style="font-weight:700; color:#4ade80;">Acertos: <span id="mgHits">0</span> / ${hitsNeeded}</div>
+        <div class="mini-track">
+          <div class="mini-zone" style="left:${zoneStart}%; width:${zoneWidth}%;"></div>
+          <div class="mini-cursor" id="mgCursor" style="left:0%;"></div>
+        </div>
+        <button class="mini-action-btn" id="mgTapBtn">⚡ ACERTAR NO PONTO!</button>
+      `;
+
+      const cursor = document.getElementById('mgCursor');
+      const hitsTxt = document.getElementById('mgHits');
+
+      const interval = setInterval(() => {
+        pos += dir * speed;
+        if (pos >= 96) { pos = 96; dir = -1; }
+        if (pos <= 0) { pos = 0; dir = 1; }
+        cursor.style.left = pos + '%';
+      }, 16);
+
+      state.activeMini = { interval };
+
+      document.getElementById('mgTapBtn').onclick = () => {
+        if (pos >= zoneStart - 3 && pos <= zoneStart + zoneWidth + 3) {
+          hits++;
+          hitsTxt.textContent = hits;
+          if (hits >= hitsNeeded) {
+            closeMiniGame();
+            onWin();
+          }
+        } else {
+          showToast('❌ Errou o ponto! Tente novamente.');
+        }
+      };
+    }
+
+    function startNapMiniGame(onWin) {
+      closeMiniGame();
+      miniTitle.textContent = '🛌 Jogo do Sono na Rede';
+      miniDesc.textContent = 'Segure o botão para inspirar até a barra chegar na zona azul (70% a 90%) e solte!';
+      miniModal.style.display = 'flex';
+
+      let charge = 0;
+      let holding = false;
+
+      miniBody.innerHTML = `
+        <div class="mini-track">
+          <div class="mini-zone" style="left:70%; width:22%; background:rgba(56,189,248,0.45); border-color:#38bdf8;"></div>
+          <div id="napFill" style="height:100%; width:0%; background:#38bdf8;"></div>
+        </div>
+        <button class="mini-action-btn" id="napHoldBtn">🌊 SEGURE PARA RELAXAR</button>
+      `;
+
+      const fill = document.getElementById('napFill');
+      const btn = document.getElementById('napHoldBtn');
+
+      btn.onmousedown = btn.ontouchstart = (e) => {
+        e.preventDefault();
+        holding = true;
+      };
+
+      const release = () => {
+        if (!holding) return;
+        holding = false;
+        if (charge >= 70 && charge <= 94) {
+          closeMiniGame();
+          onWin();
+        } else {
+          charge = 0;
+          fill.style.width = '0%';
+          showToast('Solte dentro da faixa azul para pegar no sono!');
+        }
+      };
+
+      btn.onmouseup = btn.ontouchend = release;
+
+      const interval = setInterval(() => {
+        if (holding) {
+          charge = Math.min(100, charge + 1.4);
+          fill.style.width = charge + '%';
+          if (charge >= 100) {
+            holding = false;
+            charge = 0;
+            fill.style.width = '0%';
+            showToast('Passou do ponto! Tente soltar antes.');
+          }
+        }
+      }, 20);
+
+      state.activeMini = { interval };
+    }
+
+    function startGrillMiniGame(onWin) {
+      closeMiniGame();
+      miniTitle.textContent = '🔥 Jogo da Churrasqueira na Praia';
+      miniDesc.textContent = 'Clique em ABANAR FOGO para manter o indicador na zona dourada por 4 segundos!';
+      miniModal.style.display = 'flex';
+
+      let heat = 35;
+      let cooked = 0;
+
+      miniBody.innerHTML = `
+        <div style="font-weight:700; color:#fbbf24;">Ponto do Peixe: <span id="cookPct">0%</span></div>
+        <div class="mini-track">
+          <div class="mini-zone" style="left:45%; width:30%; background:rgba(245,158,11,0.45); border-color:#fbbf24;"></div>
+          <div class="mini-cursor" id="heatCursor" style="left:35%;"></div>
+        </div>
+        <button class="mini-action-btn" id="fanBtn">🔥 ABANAR BRASA</button>
+      `;
+
+      const cursor = document.getElementById('heatCursor');
+      const pct = document.getElementById('cookPct');
+
+      document.getElementById('fanBtn').onclick = () => {
+        heat = Math.min(96, heat + 14);
+      };
+
+      const interval = setInterval(() => {
+        heat = Math.max(0, heat - 0.65);
+        cursor.style.left = heat + '%';
+        if (heat >= 45 && heat <= 75) {
+          cooked += 0.6;
+          pct.textContent = Math.min(100, Math.round(cooked)) + '%';
+          if (cooked >= 100) {
+            closeMiniGame();
+            onWin();
+          }
+        }
+      }, 25);
+
+      state.activeMini = { interval };
+    }
+
+    function startJuiceMiniGame(onWin) {
+      closeMiniGame();
+      const pool = [
+        { id: 'manga', label: '🥭 Manga' },
+        { id: 'coco', label: '🥥 Coco' },
+        { id: 'abacaxi', label: '🍍 Abacaxi' },
+        { id: 'gelo', label: '🧊 Gelo' }
+      ];
+      const recipe = [];
+      for (let i = 0; i < 4; i++) {
+        recipe.push(pool[Math.floor(Math.random() * pool.length)]);
+      }
+
+      let step = 0;
+      miniTitle.textContent = '🍹 Jogo do Barman Tropical';
+      miniDesc.textContent = 'Clique nos ingredientes na ordem exata do pedido!';
+      miniModal.style.display = 'flex';
+
+      miniBody.innerHTML = `
+        <div style="background:rgba(0,0,0,0.35); padding:10px; border-radius:10px; margin-bottom:10px; font-weight:700;">
+          Pedido: ${recipe.map(r => r.label).join(' ➔ ')}
+        </div>
+        <div style="font-size:13px; color:#4ade80;">Passo: <span id="juiceStep">1</span> / 4</div>
+        <div class="ing-grid" id="ingGrid"></div>
+      `;
+
+      const grid = document.getElementById('ingGrid');
+      const stepTxt = document.getElementById('juiceStep');
+
+      pool.forEach((item) => {
+        const b = document.createElement('button');
+        b.className = 'ing-btn';
+        b.textContent = item.label;
+        b.onclick = () => {
+          if (recipe[step].id === item.id) {
+            step++;
+            if (step >= recipe.length) {
+              closeMiniGame();
+              onWin();
+            } else {
+              stepTxt.textContent = step + 1;
+            }
+          } else {
+            step = 0;
+            stepTxt.textContent = 1;
+            showToast('Ingrediente errado! Comece a receita de novo.');
+          }
+        };
+        grid.appendChild(b);
+      });
+
+      state.activeMini = {};
+    }
+
+    // CRIADOR DE PERSONAGEM
+    const palettes = {
+      skin: ['#f5d0b5', '#e2ad84', '#c68658', '#8d5524', '#523018'],
+      hair: ['#1c1917', '#451a03', '#92400e', '#eab308', '#991b1b'],
+      suit: ['#1e3a8a', '#0f766e', '#be123c', '#4338ca', '#18181b'],
+      board: ['#f59e0b', '#06b6d4', '#ec4899', '#10b981', '#f8fafc']
+    };
+
+    function buildSwatches(containerId, colors, key) {
+      const el = document.getElementById(containerId);
+      colors.forEach((c) => {
+        const s = document.createElement('div');
+        s.className = 'swatch' + (state.char[key] === c ? ' selected' : '');
+        s.style.background = c;
+        s.onclick = () => {
+          state.char[key] = c;
+          [...el.children].forEach(ch => ch.classList.remove('selected'));
+          s.classList.add('selected');
+        };
+        el.appendChild(s);
+      });
+    }
+
+    buildSwatches('skinColors', palettes.skin, 'skin');
+    buildSwatches('hairColors', palettes.hair, 'hair');
+    buildSwatches('suitColors', palettes.suit, 'suit');
+    buildSwatches('boardColors', palettes.board, 'board');
+
+    document.getElementById('btnStartGame').onclick = () => {
+      state.char.name = document.getElementById('inpName').value.trim() || 'Maya';
+      state.char.hairStyle = document.getElementById('selHairStyle').value;
+      document.getElementById('creatorModal').style.display = 'none';
+      showToast(`Olá, ${state.char.name}! Cuidado com as águas-vivas no mergulho!`);
+    };
+
+    document.getElementById('btnOpenCreator').onclick = () => {
+      document.getElementById('creatorModal').style.display = 'flex';
+    };
+
+    // TROCA DE MODOS
+    document.querySelectorAll('.mode-btn[data-mode]').forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll('.mode-btn[data-mode]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        setMode(btn.dataset.mode);
+      };
+    });
+
+    function setMode(mode) {
+      state.mode = mode;
+      document.getElementById('oxygenBox').style.display = mode === 'dive' ? 'flex' : 'none';
+      if (mode === 'dive') {
+        state.oxygen = 100;
+        state.dive.x = 160;
+        state.dive.y = 130;
+        spawnDiveEntities();
+      } else if (mode === 'kiosk') {
+        spawnCustomers();
+      }
+      updatePanels();
+    }
+
+    function updatePanels() {
+      const hint = document.getElementById('controlsHint');
+      const title = document.getElementById('sideTitle');
+      const list = document.getElementById('sideList');
+      list.innerHTML = '';
+
+      if (state.mode === 'surf') {
+        hint.innerHTML = `<b>🏄 Controles do Surf:</b><br>• Segure <b>Espaço</b> ou <b>Clique</b> para agachar na onda.<br>• Solte na crista para saltar e use <b>A / D</b> (ou <b>◀ / ▶</b>) para girar 360°!`;
+        title.textContent = 'Oficina de Surf (Minigame)';
+        addSideAction(list, `🎮 Evoluir Prancha Nível ${state.boardLevel + 1}`, `💰 ${state.boardLevel * 80}`, () => {
+          const cost = state.boardLevel * 80;
+          if (state.coins < cost) return showToast('Moedas insuficientes!');
+          startTimingMiniGame({
+            title: '🛠️ Oficina de Pranchas',
+            desc: 'Acerte o encaixe das quilhas 3 vezes na zona verde!',
+            hitsNeeded: 3,
+            speed: 1.7,
+            onWin: () => {
+              state.coins -= cost;
+              state.boardLevel++;
+              showToast('Prancha evoluída com sucesso!');
+              updatePanels();
+            }
+          });
+        });
+      } else if (state.mode === 'dive') {
+        hint.innerHTML = `<b>🤿 Controles do Mergulho:</b><br>• Use <b>W A S D</b> ou <b>Setas</b> para nadar.<br>• <span style="color:#fda4af;"><b>PERIGO:</b></span> Encostar nas <b>águas-vivas</b> mata na hora!`;
+        title.textContent = 'Joalheria da Ilha (Minigame)';
+        addSideAction(list, '🎮 Polir e Vender Pérola Rara', '+ 💰 55', () => {
+          if (state.pearls < 1) return showToast('Você não tem pérolas.');
+          startTimingMiniGame({
+            title: '🦪 Polimento de Pérola',
+            desc: 'Dê 2 polidas perfeitas para valorizar a pérola!',
+            hitsNeeded: 2,
+            speed: 1.5,
+            onWin: () => {
+              state.pearls--;
+              state.coins += 55;
+              showToast('Pérola polida vendida por 55 moedas!');
+            }
+          });
+        });
+      } else if (state.mode === 'fish') {
+        hint.innerHTML = `<b>🎣 Controles da Pesca:</b><br>• Aperte <b>Espaço</b> ou <b>Clique</b> para lançar a linha.<br>• Quando fisgar, clique rápido para puxar sem arrebentar!`;
+        title.textContent = 'Oficina de Pesca (Minigame)';
+        addSideAction(list, `🎮 Melhorar Vara Nível ${state.rodLevel + 1}`, `💰 ${state.rodLevel * 75}`, () => {
+          const cost = state.rodLevel * 75;
+          if (state.coins < cost) return showToast('Moedas insuficientes!');
+          startTimingMiniGame({
+            title: '🎣 Ajuste de Molinete',
+            desc: 'Calibre a tensão do molinete 3 vezes na faixa verde!',
+            hitsNeeded: 3,
+            speed: 1.6,
+            onWin: () => {
+              state.coins -= cost;
+              state.rodLevel++;
+              showToast('Vara melhorada!');
+              updatePanels();
+            }
+          });
+        });
+      } else if (state.mode === 'kiosk') {
+        hint.innerHTML = `<b>🍹 Quiosque & Cabana:</b><br>• Clique em qualquer atividade ao lado para jogar o minigame correspondente!`;
+        title.textContent = 'Atividades com Minigames';
+
+        addSideAction(list, '🥥 Jogar: Preparar Tigela de Açaí', '+50 Saciedade / -15 💰', () => {
+          if (state.coins < 15) return showToast('Sem moedas suficientes.');
+          startTimingMiniGame({
+            title: '🥥 Liquidificador de Açaí',
+            desc: 'Bata o açaí no ponto certo 3 vezes!',
+            hitsNeeded: 3,
+            speed: 1.5,
+            onWin: () => {
+              state.coins -= 15;
+              state.hunger = Math.min(100, state.hunger + 50);
+              state.energy = Math.min(100, state.energy + 15);
+              showToast('Açaí perfeito! Saciedade restaurada.');
+            }
+          });
+        });
+
+        addSideAction(list, '🛌 Jogar: Cochilar na Rede', '+65 Energia', () => {
+          startNapMiniGame(() => {
+            state.energy = Math.min(100, state.energy + 65);
+            state.hunger = Math.max(0, state.hunger - 10);
+            state.dayCycle = (state.dayCycle + 0.15) % 1;
+            showToast('Sono revigorante na rede!');
+          });
+        });
+
+        addSideAction(list, '🐟 Jogar: Grelhar Peixe na Brasa', '-1 Peixe / +75 💰', () => {
+          if (state.fishCount < 1) return showToast('Pesque um peixe primeiro!');
+          startGrillMiniGame(() => {
+            state.fishCount--;
+            const gain = 75 + state.kioskLevel * 15;
+            state.coins += gain;
+            state.score += 60;
+            if (state.customers.length > 0) state.customers.shift();
+            showToast(`Peixe dourado servido! +${gain} moedas.`);
+          });
+        });
+
+        addSideAction(list, '🍹 Jogar: Bater Suco Tropical', '+35 💰', () => {
+          if (state.energy < 8) return showToast('Sem energia! Cochile na rede.');
+          startJuiceMiniGame(() => {
+            state.energy -= 8;
+            const gain = 35 + state.kioskLevel * 10;
+            state.coins += gain;
+            state.score += 30;
+            if (state.customers.length > 0) state.customers.shift();
+            showToast(`Suco tropical aprovado! +${gain} moedas.`);
+          });
+        });
+
+        addSideAction(list, `🔨 Jogar: Ampliar Quiosque Nível ${state.kioskLevel + 1}`, `💰 ${state.kioskLevel * 100}`, () => {
+          const cost = state.kioskLevel * 100;
+          if (state.coins < cost) return showToast('Moedas insuficientes!');
+          startTimingMiniGame({
+            title: '🔨 Construção do Quiosque',
+            desc: 'Pregue as madeiras do telhado 3 vezes no ponto!',
+            hitsNeeded: 3,
+            speed: 1.8,
+            onWin: () => {
+              state.coins -= cost;
+              state.kioskLevel++;
+              showToast('Quiosque ampliado!');
+              updatePanels();
+            }
+          });
+        });
+      }
+    }
+
+    function addSideAction(container, label, tagText, onClick) {
+      const btn = document.createElement('button');
+      btn.className = 'action-btn';
+      btn.innerHTML = `<span>${label}</span><span class="tag">${tagText}</span>`;
+      btn.onclick = onClick;
+      container.appendChild(btn);
+    }
+
+    // PERSONAGEM PROPORCIONAL
+    function drawCharacter(x, y, pose = 'surf', angle = 0, crouch = 0) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+
+      const { skin, hair, hairStyle, suit, board } = state.char;
+
+      if (pose === 'surf') {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(-46, 28);
+        ctx.quadraticCurveTo(0, 35, 50, 24);
+        ctx.quadraticCurveTo(58, 21, 46, 18);
+        ctx.quadraticCurveTo(0, 24, -46, 22);
+        ctx.closePath();
+        ctx.fillStyle = board;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      const hipY = -4 + crouch * 10;
+      const shoulderY = -34 + crouch * 12;
+
+      ctx.strokeStyle = skin;
+      ctx.lineWidth = 7.5;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      if (pose === 'swim') {
+        const kick = Math.sin(state.time * 9) * 8;
+        ctx.beginPath();
+        ctx.moveTo(-14, 0);
+        ctx.lineTo(-34, -5 + kick);
+        ctx.lineTo(-52, -2 - kick);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(-14, 2);
+        ctx.lineTo(-34, 7 - kick);
+        ctx.lineTo(-52, 5 + kick);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(-6, hipY);
+        ctx.lineTo(-14, 10 + crouch * 4);
+        ctx.lineTo(-18, 23);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(5, hipY);
+        ctx.lineTo(14, 10 + crouch * 4);
+        ctx.lineTo(18, 23);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = suit;
+      ctx.beginPath();
+      if (pose === 'swim') {
+        ctx.ellipse(2, 0, 18, 8, 0, 0, Math.PI * 2);
+      } else {
+        ctx.moveTo(-8, hipY + 3);
+        ctx.lineTo(8, hipY + 3);
+        ctx.lineTo(10, shoulderY);
+        ctx.lineTo(-10, shoulderY);
+        ctx.closePath();
+      }
+      ctx.fill();
+
+      ctx.strokeStyle = skin;
+      ctx.lineWidth = 5.5;
+      if (pose === 'swim') {
+        const strokeArm = Math.cos(state.time * 7) * 10;
+        ctx.beginPath();
+        ctx.moveTo(14, 2);
+        ctx.lineTo(28, 6 + strokeArm);
+        ctx.stroke();
+      } else {
+        const waveArm = Math.sin(state.time * 4) * 4;
+        ctx.beginPath();
+        ctx.moveTo(-9, shoulderY + 3);
+        ctx.lineTo(-24, shoulderY - 4 - waveArm);
+        ctx.lineTo(-34, shoulderY - 12 - waveArm);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(9, shoulderY + 3);
+        ctx.lineTo(24, shoulderY - 2 + waveArm);
+        ctx.lineTo(35, shoulderY - 10 + waveArm);
+        ctx.stroke();
+      }
+
+      const headX = pose === 'swim' ? 25 : 1;
+      const headY = pose === 'swim' ? -2 : shoulderY - 11;
+
+      ctx.fillStyle = skin;
+      ctx.beginPath();
+      ctx.ellipse(headX, headY, 8.5, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#1f2937';
+      ctx.beginPath();
+      ctx.arc(headX + 4, headY - 1, 1.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      const wind = Math.sin(state.time * 6) * 4;
+      ctx.fillStyle = hair;
+      ctx.beginPath();
+      ctx.arc(headX - 1, headY - 2, 9, Math.PI * 0.85, Math.PI * 2.15);
+      ctx.fill();
+
+      if (hairStyle === 'ponytail') {
+        ctx.beginPath();
+        ctx.moveTo(headX - 8, headY - 3);
+        ctx.quadraticCurveTo(headX - 22, headY - 6 + wind, headX - 28, headY + 6 + wind);
+        ctx.quadraticCurveTo(headX - 18, headY + 4 + wind, headX - 8, headY + 1);
+        ctx.fill();
+      } else if (hairStyle === 'wavy') {
+        ctx.beginPath();
+        ctx.moveTo(headX - 8, headY - 4);
+        ctx.quadraticCurveTo(headX - 18, headY + 8 + wind, headX - 12, headY + 18 + wind);
+        ctx.lineTo(headX - 3, headY + 12);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function drawSkyAndBackdrop() {
+      const w = canvas.width;
+      const h = canvas.height;
+      state.dayCycle = (state.dayCycle + 0.00012) % 1;
+
+      let topCol, botCol, label;
+      if (state.dayCycle < 0.45) {
+        topCol = '#0284c7'; botCol = '#bae6fd'; label = 'Dia Dourado';
+      } else if (state.dayCycle < 0.65) {
+        topCol = '#312e81'; botCol = '#fb923c'; label = 'Pôr do Sol';
+      } else if (state.dayCycle < 0.9) {
+        topCol = '#050b18'; botCol = '#1e293b'; label = 'Noite Estrelada';
+      } else {
+        topCol = '#0369a1'; botCol = '#fde68a'; label = 'Amanhecer';
+      }
+      document.getElementById('txtWeather').textContent = label;
+
+      const grad = ctx.createLinearGradient(0, 0, 0, h * 0.65);
+      grad.addColorStop(0, topCol);
+      grad.addColorStop(1, botCol);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      const orbX = w * 0.78;
+      const orbY = h * 0.2 + Math.sin(state.dayCycle * Math.PI * 2) * 35;
+      ctx.beginPath();
+      ctx.arc(orbX, orbY, 34, 0, Math.PI * 2);
+      ctx.fillStyle = state.dayCycle >= 0.65 && state.dayCycle < 0.9 ? '#f8fafc' : '#fef08a';
+      ctx.fill();
+
+      ctx.fillStyle = state.dayCycle >= 0.65 && state.dayCycle < 0.9 ? '#0f172a' : '#1e4d5c';
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.52);
+      ctx.quadraticCurveTo(w * 0.22, h * 0.36, w * 0.45, h * 0.52);
+      ctx.quadraticCurveTo(w * 0.72, h * 0.41, w, h * 0.52);
+      ctx.lineTo(w, h);
+      ctx.lineTo(0, h);
+      ctx.fill();
+    }
+
+    // MODO 1: SURF
+    function getWaveHeight(x) {
+      const base = canvas.height * 0.62;
+      return base
+        + Math.sin(x * 0.008 + state.time * 2.6) * 36
+        + Math.cos(x * 0.017 - state.time * 1.9) * 16;
+    }
+
+    function updateAndDrawSurf(dt) {
+      drawSkyAndBackdrop();
+      const w = canvas.width;
+      const h = canvas.height;
+      const s = state.surf;
+
+      state.energy = Math.max(0, state.energy - dt * 0.4);
+      state.hunger = Math.max(0, state.hunger - dt * 0.3);
+
+      if (Math.random() < 0.025) s.items.push({ x: w + 40, offsetY: -20 - Math.random() * 110 });
+      if (Math.random() < 0.012) s.obstacles.push({ x: w + 40 });
+
+      ctx.fillStyle = 'rgba(14, 116, 144, 0.55)';
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      for (let x = 0; x <= w; x += 20) ctx.lineTo(x, getWaveHeight(x + 120) - 18);
+      ctx.lineTo(w, h);
+      ctx.fill();
+
+      const waveY = getWaveHeight(s.x) - 24;
+      const nextWaveY = getWaveHeight(s.x + 10) - 24;
+      const slopeAngle = Math.atan2(nextWaveY - waveY, 10);
+
+      s.ducking = !!(keys['Space'] || keys['MouseDown']);
+      const speedMult = 1 + (state.boardLevel - 1) * 0.16;
+
+      if (!s.airborne) {
+        s.y = waveY;
+        s.angle = slopeAngle;
+        if (!s.ducking && slopeAngle < -0.18 && state.energy > 3) {
+          s.airborne = true;
+          s.vy = -440 * speedMult;
+          s.spinAccum = 0;
+        }
+      } else {
+        s.vy += 860 * dt;
+        s.y += s.vy * dt;
+
+        let rotSpeed = 0;
+        if (keys['KeyA'] || keys['ArrowLeft']) rotSpeed = -5.5;
+        if (keys['KeyD'] || keys['ArrowRight']) rotSpeed = 5.5;
+        s.angle += rotSpeed * dt;
+        s.spinAccum += Math.abs(rotSpeed * dt);
+
+        if (s.y >= waveY) {
+          s.y = waveY;
+          s.airborne = false;
+          const flips = Math.floor(s.spinAccum / (Math.PI * 1.7));
+          if (flips >= 1) {
+            const pts = flips * 120 * s.combo;
+            state.score += pts;
+            state.coins += flips * 12;
+            s.combo++;
+            showToast(`🔥 Aéreo ${flips * 360}°! +${pts} pts (Combo x${s.combo})`);
+          }
+          s.angle = slopeAngle;
+        }
+      }
+
+      for (let i = s.items.length - 1; i >= 0; i--) {
+        const it = s.items[i];
+        it.x -= (270 * speedMult) * dt;
+        const iy = getWaveHeight(it.x) + it.offsetY;
+
+        ctx.beginPath();
+        ctx.arc(it.x, iy, 10, 0, Math.PI * 2);
+        ctx.fillStyle = '#fef3c7';
+        ctx.fill();
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        if (Math.hypot(it.x - s.x, iy - (s.y - 15)) < 42) {
+          state.coins += 10;
+          state.score += 30;
+          s.items.splice(i, 1);
+        } else if (it.x < -30) {
+          s.items.splice(i, 1);
+        }
+      }
+
+      for (let i = s.obstacles.length - 1; i >= 0; i--) {
+        const ob = s.obstacles[i];
+        ob.x -= (270 * speedMult) * dt;
+        const oy = getWaveHeight(ob.x);
+
+        ctx.fillStyle = '#334155';
+        ctx.beginPath();
+        ctx.arc(ob.x, oy + 4, 18, Math.PI, 0);
+        ctx.fill();
+
+        if (!s.airborne && Math.hypot(ob.x - s.x, oy - (s.y + 20)) < 30) {
+          s.combo = 1;
+          state.energy = Math.max(0, state.energy - 8);
+          showToast('💥 Bateu no recife! Salte por cima.');
+          s.obstacles.splice(i, 1);
+        } else if (ob.x < -40) {
+          s.obstacles.splice(i, 1);
+        }
+      }
+
+      drawCharacter(s.x, s.y, 'surf', s.angle, s.ducking ? 1 : 0);
+
+      const waterGrad = ctx.createLinearGradient(0, h * 0.5, 0, h);
+      waterGrad.addColorStop(0, 'rgba(6, 182, 212, 0.85)');
+      waterGrad.addColorStop(1, 'rgba(8, 47, 73, 0.96)');
+      ctx.fillStyle = waterGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      for (let x = 0; x <= w; x += 14) ctx.lineTo(x, getWaveHeight(x));
+      ctx.lineTo(w, h);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      for (let x = 0; x <= w; x += 14) {
+        const y = getWaveHeight(x);
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    // MODO 2: MERGULHO COM ÁGUAS-VIVAS FATAIS
+    function spawnDiveEntities() {
+      const d = state.dive;
+      d.treasures = [];
+      d.hazards = [];
+      for (let i = 0; i < 6; i++) {
+        d.treasures.push({
+          x: 340 + Math.random() * (canvas.width - 440),
+          y: 230 + Math.random() * (canvas.height - 310)
+        });
+      }
+      for (let i = 0; i < 5; i++) {
+        d.hazards.push({
+          x: 380 + Math.random() * (canvas.width - 480),
+          y: 220 + Math.random() * (canvas.height - 300),
+          phase: Math.random() * Math.PI * 2,
+          speed: 1.8 + Math.random() * 1.4
+        });
+      }
+    }
+
+    function drawLethalJellyfish(x, y, phase) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      const pulse = Math.sin(state.time * 4 + phase) * 2.5;
+
+      // Halo de perigo bioluminescente
+      const glow = ctx.createRadialGradient(0, 0, 4, 0, 4, 34);
+      glow.addColorStop(0, 'rgba(244, 63, 94, 0.55)');
+      glow.addColorStop(1, 'rgba(244, 63, 94, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(0, 4, 34, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Tentáculos venenosos ondulantes
+      ctx.strokeStyle = 'rgba(251, 113, 133, 0.85)';
+      ctx.lineWidth = 2.2;
+      for (let t = -12; t <= 12; t += 6) {
+        ctx.beginPath();
+        ctx.moveTo(t, 0);
+        const wave1 = Math.sin(state.time * 5 + phase + t) * 5;
+        const wave2 = Math.cos(state.time * 4 + phase - t) * 6;
+        ctx.quadraticCurveTo(t + wave1, 14, t + wave2, 28);
+        ctx.stroke();
+      }
+
+      // Sino da água-viva
+      ctx.fillStyle = 'rgba(244, 63, 94, 0.88)';
+      ctx.beginPath();
+      ctx.arc(0, 0, 17 + pulse * 0.4, Math.PI, 0);
+      ctx.quadraticCurveTo(0, 5, -17 - pulse * 0.4, 0);
+      ctx.fill();
+
+      // Detalhe interno brilhante
+      ctx.fillStyle = 'rgba(254, 205, 211, 0.7)';
+      ctx.beginPath();
+      ctx.arc(0, -5, 8, Math.PI, 0);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function updateAndDrawDive(dt) {
+      const w = canvas.width;
+      const h = canvas.height;
+      const d = state.dive;
+
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#0ea5e9');
+      grad.addColorStop(0.25, '#0369a1');
+      grad.addColorStop(1, '#041e30');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.fillStyle = '#bae6fd';
+      ctx.fillRect(0, 0, w, 95);
+
+      const speed = 225;
+      if (keys['KeyW'] || keys['ArrowUp']) d.y -= speed * dt;
+      if (keys['KeyS'] || keys['ArrowDown']) d.y += speed * dt;
+      if (keys['KeyA'] || keys['ArrowLeft']) d.x -= speed * dt;
+      if (keys['KeyD'] || keys['ArrowRight']) d.x += speed * dt;
+
+      d.x = Math.max(60, Math.min(w - 60, d.x));
+      d.y = Math.max(105, Math.min(h - 60, d.y));
+
+      if (d.y < 130) {
+        state.oxygen = Math.min(100, state.oxygen + dt * 35);
+      } else {
+        state.oxygen = Math.max(0, state.oxygen - dt * 6.5);
+        if (state.oxygen === 0) {
+          d.y = 115;
+          showToast('🫧 Sem ar! Você subiu rápido à superfície.');
+        }
+      }
+
+      ctx.fillStyle = '#d6b88d';
+      ctx.fillRect(0, h - 45, w, 45);
+
+      for (let i = d.treasures.length - 1; i >= 0; i--) {
+        const tr = d.treasures[i];
+        ctx.fillStyle = '#9333ea';
+        ctx.beginPath();
+        ctx.arc(tr.x, tr.y, 14, 0, Math.PI, false);
+        ctx.fill();
+        ctx.fillStyle = '#fef9c3';
+        ctx.beginPath();
+        ctx.arc(tr.x, tr.y - 2, 7, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (Math.hypot(tr.x - d.x, tr.y - d.y) < 38) {
+          state.pearls++;
+          state.score += 80;
+          showToast('🦪 Você encontrou uma Pérola Rara!');
+          d.treasures.splice(i, 1);
+          if (d.treasures.length === 0) spawnDiveEntities();
+        }
+      }
+
+      // Águas-vivas que matam ao encostar
+      for (const hz of d.hazards) {
+        const hy = hz.y + Math.sin(state.time * hz.speed + hz.phase) * 34;
+        drawLethalJellyfish(hz.x, hy, hz.phase);
+
+        // Colisão tanto com o sino quanto com os tentáculos
+        const distHead = Math.hypot(hz.x - d.x, hy - d.y);
+        const distTentacles = Math.hypot(hz.x - d.x, (hy + 14) - d.y);
+        if (distHead < 26 || distTentacles < 24) {
+          triggerGameOver(`${state.char.name} encostou em uma água-viva venenosa durante o mergulho!`);
+          return;
+        }
+      }
+
+      drawCharacter(d.x, d.y, 'swim', 0, 0);
+    }
+
+    // MODO 3: PESCA NO PÍER
+    function handleFishAction() {
+      const f = state.fish;
+      if (f.phase === 'idle') {
+        if (state.energy < 5) return showToast('Sem energia! Cochile na rede no Quiosque.');
+        f.phase = 'waiting';
+        f.timer = 1.5 + Math.random() * (2.5 / state.rodLevel);
+        showToast('🎣 Linha lançada! Aguarde a fisgada...');
+      } else if (f.phase === 'biting') {
+        f.phase = 'reeling';
+        f.progress = 35;
+        f.tension = 40;
+      } else if (f.phase === 'reeling') {
+        f.progress += 14 + state.rodLevel * 3;
+        f.tension += 18;
+      }
+    }
+
+    function updateAndDrawFish(dt) {
+      drawSkyAndBackdrop();
+      const w = canvas.width;
+      const h = canvas.height;
+      const f = state.fish;
+
+      ctx.fillStyle = '#0369a1';
+      ctx.fillRect(0, h * 0.58, w, h * 0.42);
+
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(0, h * 0.54, 340, 26);
+      for (let px = 40; px < 320; px += 70) {
+        ctx.fillRect(px, h * 0.54, 16, h * 0.46);
+      }
+
+      const charX = 280;
+      const charY = h * 0.54 - 24;
+      drawCharacter(charX, charY, 'stand', 0, 0);
+
+      ctx.strokeStyle = '#e5e7eb';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(charX + 18, charY - 12);
+      ctx.lineTo(charX + 95, charY - 55);
+      ctx.stroke();
+
+      const bobberX = charX + 165;
+      const bobberY = h * 0.65 + Math.sin(state.time * 4) * 4;
+
+      if (f.phase !== 'idle') {
+        ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(charX + 95, charY - 55);
+        ctx.lineTo(bobberX, bobberY);
+        ctx.stroke();
+
+        ctx.fillStyle = f.phase === 'biting' ? '#ef4444' : '#f97316';
+        ctx.beginPath();
+        ctx.arc(bobberX, bobberY, 8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (f.phase === 'waiting') {
+        f.timer -= dt;
+        if (f.timer <= 0) {
+          f.phase = 'biting';
+          f.timer = 1.8;
+          showToast('❗ FISGOU! Aperte ESPAÇO ou CLIQUE rápido!');
+        }
+      } else if (f.phase === 'biting') {
+        f.timer -= dt;
+        if (f.timer <= 0) {
+          f.phase = 'idle';
+          showToast('O peixe escapou!');
+        }
+      } else if (f.phase === 'reeling') {
+        f.tension = Math.max(0, f.tension - 24 * dt);
+        f.progress -= 10 * dt;
+
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.fillRect(w / 2 - 150, h * 0.35, 300, 44);
+        ctx.fillStyle = '#22c55e';
+        ctx.fillRect(w / 2 - 140, h * 0.35 + 10, (Math.min(100, f.progress) / 100) * 280, 10);
+        ctx.fillStyle = f.tension > 80 ? '#ef4444' : '#38bdf8';
+        ctx.fillRect(w / 2 - 140, h * 0.35 + 26, (Math.min(100, f.tension) / 100) * 280, 8);
+
+        if (f.tension >= 100) {
+          f.phase = 'idle';
+          showToast('💥 A linha arrebentou!');
+        } else if (f.progress >= 100) {
+          f.phase = 'idle';
+          state.fishCount++;
+          state.score += 60;
+          state.energy = Math.max(0, state.energy - 6);
+          showToast('🐟 Você pescou um Robalo Dourado!');
+        }
+      }
+    }
+
+    // MODO 4: QUIOSQUE & CABANA
+    function spawnCustomers() {
+      state.customers = [
+        { x: 460, shirt: '#ec4899', order: 'Suco Tropical' },
+        { x: 560, shirt: '#3b82f6', order: 'Peixe Grelhado' }
+      ];
+    }
+
+    function updateAndDrawKiosk() {
+      drawSkyAndBackdrop();
+      const w = canvas.width;
+      const h = canvas.height;
+
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(0, h * 0.52, w, h * 0.14);
+      ctx.fillStyle = '#eab308';
+      ctx.fillRect(0, h * 0.64, w, h * 0.36);
+
+      const kx = 170;
+      const ky = h * 0.64;
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(kx, ky - 140, 14, 140);
+      ctx.fillRect(kx + 210, ky - 140, 14, 140);
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(kx - 10, ky - 55, 245, 55);
+
+      ctx.fillStyle = '#d97706';
+      ctx.beginPath();
+      ctx.moveTo(kx - 30, ky - 135);
+      ctx.lineTo(kx + 112, ky - 205);
+      ctx.lineTo(kx + 255, ky - 135);
+      ctx.closePath();
+      ctx.fill();
+
+      if (state.dayCycle >= 0.55) {
+        for (let lx = kx; lx <= kx + 220; lx += 36) {
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.arc(lx, ky - 130, 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      drawCharacter(kx + 110, ky - 75, 'stand', 0, 0);
+
+      state.customers.forEach((c) => {
+        ctx.fillStyle = c.shirt;
+        ctx.fillRect(c.x - 10, ky - 45, 20, 32);
+        ctx.fillStyle = '#e2ad84';
+        ctx.beginPath();
+        ctx.arc(c.x, ky - 56, 9, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        ctx.fillRect(c.x - 45, ky - 95, 95, 24);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.fillText(c.order, c.x - 39, ky - 79);
+      });
+    }
+
+    // LOOP PRINCIPAL
+    let lastTime = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      if (!state.isDead) {
+        state.time += dt;
+        if (state.mode === 'surf') updateAndDrawSurf(dt);
+        else if (state.mode === 'dive') updateAndDrawDive(dt);
+        else if (state.mode === 'fish') updateAndDrawFish(dt);
+        else if (state.mode === 'kiosk') updateAndDrawKiosk();
+      }
+
+      document.getElementById('txtEnergy').textContent = `${Math.round(state.energy)}%`;
+      document.getElementById('barEnergy').style.width = `${state.energy}%`;
+      document.getElementById('txtHunger').textContent = `${Math.round(state.hunger)}%`;
+      document.getElementById('barHunger').style.width = `${state.hunger}%`;
+      document.getElementById('txtOxygen').textContent = `${Math.round(state.oxygen)}%`;
+      document.getElementById('barOxygen').style.width = `${state.oxygen}%`;
+
+      document.getElementById('txtCoins').textContent = state.coins;
+      document.getElementById('txtPearls').textContent = state.pearls;
+      document.getElementById('txtFish').textContent = state.fishCount;
+      document.getElementById('txtScore').textContent = state.score;
+
+      requestAnimationFrame(loop);
+    }
+
+    updatePanels();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
